@@ -1,30 +1,36 @@
-#choosing the base image as the build stage:
-FROM node:16-alpine as build 
+# Stage 1: Build the React application
+FROM node:20-alpine AS build
 
-#choosing working directory for the application:
+# Set the working directory
 WORKDIR /app
 
-#copying the package.json file to app directory and installing packages:
-COPY package.json .
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
 RUN npm install
 
-#copying the rest of application code to the working directory:
+# Copy the remaining application files
 COPY . .
 
-#building the application:
-RUN npm run build 
+# Build the React application
+RUN npm run build
 
-#second stage base image:
+
+# Stage 2: Deploy using Nginx
 FROM nginx:alpine
 
-#setting the working directory for this base image:
-WORKDIR /usr/share/nginx/html/
+# Set the Nginx web server directory
+WORKDIR /usr/share/nginx/html
 
-#copying the first stage code to this stage
+# Remove default Nginx files
+RUN rm -rf ./*
+
+# Copy React build files from Stage 1
 COPY --from=build /app/build .
 
-#exposing the application:
+# Expose port 80
 EXPOSE 80
 
-#Executing the application after creating image:
+# Start Nginx in the foreground
 CMD ["nginx", "-g", "daemon off;"]
